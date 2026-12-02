@@ -123,6 +123,13 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px sol
 .dt-amt{font:700 30px Prompt,sans-serif;margin:2px 0 6px}body.staff .dng{display:none}
 .clm-box{margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:10px;display:flex;flex-direction:column;gap:2px;font-size:13px}.clm-box b{font-weight:600}
 .rl.clm{background:color-mix(in srgb,#f59e0b 20%,transparent);color:#b45309;border-color:transparent;font-weight:600}
+.chart{width:100%;height:auto;display:block}.chart .gl{stroke:var(--bd);stroke-width:1}.chart .gl.z{stroke:var(--mu);stroke-width:1.2}
+.chart .ax{fill:var(--mu);font:10px "IBM Plex Sans Thai",sans-serif}.chart .ax.s2{font-size:9px;opacity:.8}.chart .ax.v{fill:var(--tx);font-weight:600}
+.chart .cb-in{fill:var(--in)}.chart .cb-out{fill:var(--out)}.chart .ln{fill:none;stroke:var(--tx);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.chart .dt{fill:var(--ac);stroke:var(--tx);stroke-width:1.5}
+.chart .hit{fill:transparent;cursor:pointer}.chart .mcol.sel .hit{fill:color-mix(in srgb,var(--ac) 22%,transparent)}
+.cardc{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px 12px 10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dtl summary{list-style:none;cursor:pointer;display:inline-flex}.dtl summary::-webkit-details-marker{display:none}
 .psrch{margin:0}
 .pres{max-height:230px;overflow:auto;border:1px solid var(--bd);border-radius:12px;background:var(--sf);margin-top:6px}
 .pres button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:0;background:none;color:var(--tx);text-align:left;cursor:pointer}
@@ -231,7 +238,7 @@ const planL=j=>hasW(j)?(wDays(j)>=365?"ประกัน 1 ปี":"ประ�
 const qb=j=>`<span class="qrow">${j.q?`<span class="qn">คิว ${j.q}</span>`:""}${j.claim?'<span class="rl clm">เคลมประกัน</span>':`<span class="rl">${planL(j)}</span>`}</span>`;
 const pn=id=>(S.parts.find(p=>p.id===id)||{name:"(ลบแล้ว)"}).name;
 const tabs=[["sum","sum","สรุป"],["jobs","jobs","งานซ่อม"],["warr","warr","ประกัน"],["cust","cust","ลูกค้า"],["parts","parts","อะไหล่"],["led","led","รับ-จ่าย"],["team","team","ทีมงาน"]];
-function months(){const s=new Set([today().slice(0,7)]);[...S.jobs,...S.trx,...S.led].forEach(x=>x.date&&s.add(x.date.slice(0,7)));
+function months(){const s=new Set([today().slice(0,7)]);if(M&&M!=="all")s.add(M);[...S.jobs,...S.trx,...S.led].forEach(x=>x.date&&s.add(x.date.slice(0,7)));
  $("#mon").innerHTML='<option value="all">ทุกเดือน</option>'+[...s].sort().reverse().map(m=>`<option value="${m}" ${m===M?"selected":""}>${thS(m)}</option>`).join("");$("#mon").value=M}
 const $=s=>document.querySelector(s);
 let ME={role:"owner"},TEAM=[];
@@ -282,6 +289,38 @@ function fStaff(){form("เพิ่มพนักงาน",[{k:"name",l:"ช�
 const OUTC=["ค่าอะไหล่ซื้อนอก","ค่าแรงช่างนอก","ค่าเช่า","ค่าไฟ/น้ำ/เน็ต","เครื่องมือ","เงินเดือน","ประกันสังคม","อื่นๆ"];
 function catRows(lo){const by={};lo.forEach(l=>by[l.cat]=(by[l.cat]||0)+l.amt);
  return [...OUTC,...Object.keys(by).filter(c=>!OUTC.includes(c))].filter(c=>by[c]>0||c==="เครื่องมือ").map(c=>`<div class="li"><span>${esc(c)}</span><b class="out">−${f(by[c]||0)}</b></div>`).join("")}
+const monthsBack=n=>{const t=today(),o=[];let y=+t.slice(0,4),m=+t.slice(5,7);for(let i=0;i<n;i++){o.unshift(y+"-"+String(m).padStart(2,"0"));m--;if(m<1){m=12;y--}}return o};
+function perf(m){const ok=d=>(d||"").startsWith(m),jd=S.jobs.filter(j=>j.status==="รับเครื่องแล้ว"&&ok(j.done||j.date)),sl=S.trx.filter(t=>t.type==="sell"&&ok(t.date)),bu=S.trx.filter(t=>t.type==="buy"&&ok(t.date)),li=S.led.filter(l=>l.type==="in"&&ok(l.date)),lo=S.led.filter(l=>l.type==="out"&&ok(l.date));
+ const inc=sum(jd,j=>j.price||0)+sum(sl,t=>t.qty*t.unit)+sum(li,l=>l.amt),exp=sum(jd,j=>j.cost||0)+sum(bu,t=>t.qty*t.unit)+sum(lo,l=>l.amt),jr=jobReport(jd);
+ return {m,inc,exp,net:inc-exp,jobs:jd.length,jprofit:jr.profit,jrev:jr.rev,jparts:jr.parts}}
+const fm=v=>(v<0?"−":"")+"฿"+f(Math.abs(v));
+const fk=v=>{const a=Math.abs(v),sg=v<0?"−":"";return a>=1e6?sg+(a/1e6).toFixed(a%1e6?1:0)+"M":a>=1e3?sg+(a/1e3).toFixed(a%1e3?1:0)+"k":sg+Math.round(a)};
+const nStep=v=>{const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+const mLab=m=>new Date(m+"-01T00:00").toLocaleDateString("th-TH",{month:"short"}),yLab=m=>String((+m.slice(0,4)+543)%100);
+function axis(vals,H,T_,ph){const mxv=Math.max(1,...vals),mnv=Math.min(0,...vals),ts=nStep((mxv-mnv)/4),mx=Math.ceil(mxv/ts)*ts,lo=Math.floor(mnv/ts)*ts,ticks=[];for(let t=lo;t<=mx+ts/2;t+=ts)ticks.push(Math.round(t*100)/100);return {mx,lo,ticks,y:v=>T_+(mx-v)/(mx-lo)*ph}}
+function chartBase(rows,vals,W,H,L,T_,B,label){const R_=8,pw=W-L-R_,ph=H-T_-B,ax=axis(vals,H,T_,ph),st=pw/rows.length;
+ let g=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${label}">`;
+ ax.ticks.forEach(t=>{g+=`<line class="gl${t===0?" z":""}" x1="${L}" x2="${W-R_}" y1="${ax.y(t)}" y2="${ax.y(t)}"/><text class="ax" x="${L-4}" y="${ax.y(t)+3}" text-anchor="end">${fk(t)}</text>`});
+ return {g,ax,st,pw,ph,R_}}
+function histChart(rows){const W=360,H=210,L=38,T_=10,B=34,c=chartBase(rows,rows.flatMap(r=>[r.inc,r.exp,r.net]),W,H,L,T_,B,"กราฟรายรับ รายจ่าย และกำไรสุทธิรายเดือน");let g=c.g;const y=c.ax.y,bw=Math.min(14,c.st*.34),pts=[];
+ rows.forEach((r,i)=>{const cx=L+c.st*i+c.st/2;pts.push([cx,y(r.net)]);
+  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="M='${r.m}';R()"><rect class="hit" x="${L+c.st*i}" y="10" width="${c.st}" height="${c.ph}"/><rect class="cb-in" x="${cx-bw-1}" y="${y(r.inc)}" width="${bw}" height="${Math.max(0,y(0)-y(r.inc))}" rx="2"/><rect class="cb-out" x="${cx+1}" y="${y(r.exp)}" width="${bw}" height="${Math.max(0,y(0)-y(r.exp))}" rx="2"/></g>`;
+  g+=`<text class="ax" x="${cx}" y="${H-19}" text-anchor="middle">${mLab(r.m)}</text>`+((i===0||r.m.endsWith("-01"))?`<text class="ax s2" x="${cx}" y="${H-7}" text-anchor="middle">${yLab(r.m)}</text>`:"")});
+ g+=`<polyline class="ln" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map(p=>`<circle class="dt" cx="${p[0]}" cy="${p[1]}" r="3"/>`).join("");return g+"</svg>"}
+function repChart(rows){const W=360,H=170,L=38,T_=16,B=34,c=chartBase(rows,rows.map(r=>r.jprofit),W,H,L,T_,B,"กราฟกำไรจากงานซ่อมรายเดือน");let g=c.g;const y=c.ax.y,bw=Math.min(22,c.st*.5);
+ rows.forEach((r,i)=>{const cx=L+c.st*i+c.st/2,v=r.jprofit,top=Math.min(y(v),y(0)),h=Math.abs(y(v)-y(0));
+  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="M='${r.m}';R()"><rect class="hit" x="${L+c.st*i}" y="${T_}" width="${c.st}" height="${c.ph}"/><rect class="${v<0?"cb-out":"cb-in"}" x="${cx-bw/2}" y="${top}" width="${bw}" height="${h}" rx="2"/></g>`;
+  if(rows.length<=6&&v!==0)g+=`<text class="ax v" x="${cx}" y="${v<0?top+h+10:top-3}" text-anchor="middle">${fk(v)}</text>`;
+  g+=`<text class="ax" x="${cx}" y="${H-19}" text-anchor="middle">${mLab(r.m)}</text>`+((i===0||r.m.endsWith("-01"))?`<text class="ax s2" x="${cx}" y="${H-7}" text-anchor="middle">${yLab(r.m)}</text>`:"")});
+ return g+"</svg>"}
+let CN=6;
+function vHist(){const rows=monthsBack(CN).map(perf),has=rows.some(r=>r.inc||r.exp||r.jobs),tot=rows.reduce((a,r)=>({inc:a.inc+r.inc,exp:a.exp+r.exp,net:a.net+r.net,jp:a.jp+r.jprofit,jobs:a.jobs+r.jobs}),{inc:0,exp:0,net:0,jp:0,jobs:0});
+ const chip=(n,l)=>`<button class="chip${CN===n?" on":""}" onclick="CN=${n};R()">${l}</button>`;
+ return `<div class="top" style="margin:22px 0 8px"><h3 style="margin:0">ผลประกอบการย้อนหลัง</h3><span class="chips" style="margin:0">${chip(6,"6 เดือน")}${chip(12,"12 เดือน")}</span></div>
+ <div class="cardc">${has?`<div class="s" style="margin-bottom:6px">รายรับ รายจ่าย และกำไรสุทธิรายเดือน (แตะแท่งเพื่อดูเดือนนั้น)</div>${histChart(rows)}<div class="legend"><span><i style="background:var(--in)"></i>รายรับ</span><span><i style="background:var(--out)"></i>รายจ่าย</span><span><i style="background:var(--tx)"></i>กำไรสุทธิ</span></div>`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
+ <div class="cardc" style="margin-top:10px">${has?`<div class="s" style="margin-bottom:6px">กำไรจากงานซ่อมรายเดือน (หักเฉพาะค่าอะไหล่)</div>${repChart(rows)}`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
+ <p class="s" style="margin:8px 0 6px">รวม ${CN} เดือน: รายรับ ฿${f(tot.inc)} รายจ่าย ฿${f(tot.exp)} กำไรสุทธิ <b class="${tot.net<0?"out":"in"}">${fm(tot.net)}</b> กำไรงานซ่อม <b class="${tot.jp<0?"out":"in"}">${fm(tot.jp)}</b> (${tot.jobs} งาน)</p>
+ <details class="dtl"><summary class="chip">ดูตัวเลขรายเดือน</summary><div class="list" style="margin-top:8px">${rows.slice().reverse().map(r=>`<div class="li"><button class="lm" onclick="M='${r.m}';R()"><div class="grow"><b>${thM(r.m)}</b><span class="s">รับ ฿${f(r.inc)} จ่าย ฿${f(r.exp)} กำไรงานซ่อม ${fm(r.jprofit)}</span></div><b class="${r.net<0?"out":"in"}" style="flex:none">${fm(r.net)}</b></button></div>`).join("")}</div></details>`}
 let RJ=false;
 function jobReport(jd){let price=0,extra=0,ext=0,lp=0,us=0,excl=0;
  const rows=jd.map(j=>{const lk=S.led.filter(l=>l.job===j.id),pr=j.price||0,ex=sum(lk.filter(l=>l.type==="in"),l=>l.amt),e=j.cost||0,
@@ -290,11 +329,11 @@ function jobReport(jd){let price=0,extra=0,ext=0,lp=0,us=0,excl=0;
  const rev=price+extra,parts=ext+lp+us;return {rows,price,extra,ext,lp,us,excl,rev,parts,profit:rev-parts}}
 function jobRep(r){const pct=r.rev>0?Math.round(r.profit/r.rev*100):0,row=(l,v,c)=>`<div class="li"><span>${l}</span><b class="${c}">${c==="in"?"+":"−"}${f(v)}</b></div>`;
  return `<h3>กำไรจากงานซ่อม (${r.rows.length} งาน)</h3>
- <div class="tiles t3"><div class="tile"><span class="k">รายรับงานซ่อม</span><b>฿${f(r.rev)}</b></div><div class="tile"><span class="k">ต้นทุนอะไหล่</span><b class="out">฿${f(r.parts)}</b></div><div class="tile"><span class="k">กำไร</span><b class="${r.profit<0?"out":"in"}">฿${f(r.profit)}</b></div></div>
- <div class="list">${row("ค่าซ่อมตามราคาจริง",r.price,"in")}${r.extra?row("ค่าบริการเพิ่ม (รายรับที่เชื่อมกับงาน)",r.extra,"in"):""}${row("อะไหล่ซื้อนอกสต๊อก (ใส่ในใบงาน)",r.ext,"out")}${r.lp?row("อะไหล่ซื้อนอก (รายจ่ายที่เชื่อมกับงาน)",r.lp,"out"):""}${row("อะไหล่ที่เบิกจากสต๊อก (ต้นทุนเฉลี่ย)",r.us,"out")}<div class="li"><span><b>กำไรจากงานซ่อม</b></span><b class="${r.profit<0?"out":"in"}">฿${f(r.profit)}${r.rev>0?` <span class="s">(${pct}% ของรายรับ)</span>`:""}</b></div></div>
+ <div class="tiles t3"><div class="tile"><span class="k">รายรับงานซ่อม</span><b>฿${f(r.rev)}</b></div><div class="tile"><span class="k">ต้นทุนอะไหล่</span><b class="out">฿${f(r.parts)}</b></div><div class="tile"><span class="k">กำไร</span><b class="${r.profit<0?"out":"in"}">${fm(r.profit)}</b></div></div>
+ <div class="list">${row("ค่าซ่อมตามราคาจริง",r.price,"in")}${r.extra?row("ค่าบริการเพิ่ม (รายรับที่เชื่อมกับงาน)",r.extra,"in"):""}${row("อะไหล่ซื้อนอกสต๊อก (ใส่ในใบงาน)",r.ext,"out")}${r.lp?row("อะไหล่ซื้อนอก (รายจ่ายที่เชื่อมกับงาน)",r.lp,"out"):""}${row("อะไหล่ที่เบิกจากสต๊อก (ต้นทุนเฉลี่ย)",r.us,"out")}<div class="li"><span><b>กำไรจากงานซ่อม</b></span><b class="${r.profit<0?"out":"in"}">${fm(r.profit)}${r.rev>0?` <span class="s">(${pct}% ของรายรับ)</span>`:""}</b></div></div>
  <p class="s" style="margin:8px 0">นับเฉพาะงานที่ลูกค้ามารับเครื่องแล้วในช่วงที่เลือก และหักเฉพาะค่าอะไหล่กับอะไหล่ที่เบิก ไม่รวมค่าเช่า ค่าไฟ หรือรายจ่ายอื่น${r.excl?` (รายจ่ายที่เชื่อมกับงานแต่ไม่ใช่ค่าอะไหล่ ฿${f(r.excl)} ไม่ถูกนับ)`:""}</p>
  ${r.rows.length?`<button class="chip" onclick="RJ=!RJ;R()">${RJ?"ซ่อนรายละเอียดรายงาน":"ดูรายละเอียดแต่ละงาน"}</button>`:""}
- ${RJ&&r.rows.length?`<div class="list" style="margin-top:10px">${r.rows.map(x=>`<div class="li"><div class="grow"><b>${x.j.q?"คิว "+x.j.q+" ":""}${esc(x.j.device)}</b><span class="s">${esc(cnj(x.j))} รับเครื่อง ${thD(x.dn)}</span></div><div style="text-align:right;flex:none"><b class="${x.profit<0?"out":"in"}">฿${f(x.profit)}</b><span class="s" style="display:block">รับ ${f(x.rev)} ต้นทุน ${f(x.parts)}</span></div></div>`).join("")}</div>`:""}`}
+ ${RJ&&r.rows.length?`<div class="list" style="margin-top:10px">${r.rows.map(x=>`<div class="li"><div class="grow"><b>${x.j.q?"คิว "+x.j.q+" ":""}${esc(x.j.device)}</b><span class="s">${esc(cnj(x.j))} รับเครื่อง ${thD(x.dn)}</span></div><div style="text-align:right;flex:none"><b class="${x.profit<0?"out":"in"}">${fm(x.profit)}</b><span class="s" style="display:block">รับ ${f(x.rev)} ต้นทุน ${f(x.parts)}</span></div></div>`).join("")}</div>`:""}`}
 function vSum(){
  const jd=S.jobs.filter(j=>j.status==="รับเครื่องแล้ว"&&inM(j.done||j.date)),sl=S.trx.filter(t=>t.type==="sell"&&inM(t.date)),bu=S.trx.filter(t=>t.type==="buy"&&inM(t.date)),li=S.led.filter(l=>l.type==="in"&&inM(l.date)),lo=S.led.filter(l=>l.type==="out"&&inM(l.date));
  const incJ=sum(jd,j=>j.price||0),costJ=sum(jd,j=>j.cost||0),usedJ=sum(S.trx.filter(t=>t.type==="use"&&jd.some(j=>j.id===t.job)),t=>t.qty*t.costAt),incS=sum(sl,t=>t.qty*t.unit),profS=sum(sl,t=>t.qty*(t.unit-t.costAt)),pur=sum(bu,t=>t.qty*t.unit),incL=sum(li,l=>l.amt),outL=sum(lo,l=>l.amt);
@@ -304,6 +343,7 @@ function vSum(){
  return `<section class="hero"><div class="hl">กำไรสุทธิ ${thM(M)}</div><div class="big ${net<0?"neg":""}">${net<0?"−":""}฿${f(Math.abs(net))}</div><div class="sub">จากรายรับ ฿${f(inc)}</div>
  <div class="flow" role="img" aria-label="รายจ่ายคิดเป็น ${pe}% ของรายรับ"><i class="e" style="width:${pe}%"></i><i class="p" style="width:${100-pe}%"></i></div>
  <div class="lg"><span><b class="d e"></b>รายจ่าย ฿${f(exp)}</span><span><b class="d p"></b>กำไร ${net>0?"฿"+f(net):"ยังไม่มี"}</span></div></section>
+ ${vHist()}
  ${jobRep(jobReport(jd))}
  <h3>รายรับ</h3><div class="list">${row("ค่าซ่อม ("+jd.length+" งาน)",incJ,"in")}${row("ขายอะไหล่",incS,"in")}${row("รายรับอื่นๆ",incL,"in")}</div>
  <h3>รายจ่าย</h3><div class="list">${row("ต้นทุนอะไหล่ในงานซ่อม",costJ,"out")}${row("ซื้ออะไหล่เข้าสต๊อก",pur,"out")}${catRows(lo)}</div>
