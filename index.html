@@ -130,6 +130,8 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px sol
 .cardc{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px 12px 10px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .dtl summary{list-style:none;cursor:pointer;display:inline-flex}.dtl summary::-webkit-details-marker{display:none}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hb{flex:none;width:36px;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;margin:-4px -6px 0 0}.hb.on{background:var(--ac);color:var(--ac-ink)}
 .psrch{margin:0}
 .pres{max-height:230px;overflow:auto;border:1px solid var(--bd);border-radius:12px;background:var(--sf);margin-top:6px}
 .pres button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:0;background:none;color:var(--tx);text-align:left;cursor:pointer}
@@ -194,7 +196,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const f=n=>Number(n||0).toLocaleString("th-TH",{maximumFractionDigits:2});
 const today=()=>{const x=new Date();return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const sum=(a,fn)=>a.reduce((s,x)=>s+fn(x),0);
-const I={sum:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',jobs:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',cust:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.7 3.5 2.6 3.5 5.5"/>',parts:'<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',led:'<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12l2 3M16 14h2"/>',team:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M15 10h3M15 14h3"/>',warr:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',in:'<path d="M17 7L7 17M7 17h8M7 17V9"/>',out:'<path d="M7 17L17 7M17 7H9M17 7v8"/>',back:'<path d="M15 6l-6 6 6 6"/>',chev:'<path d="M9 6l6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>'};
+const I={sum:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',jobs:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',cust:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.7 3.5 2.6 3.5 5.5"/>',parts:'<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',led:'<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2-3h12l2 3M16 14h2"/>',team:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M15 10h3M15 14h3"/>',warr:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',in:'<path d="M17 7L7 17M7 17h8M7 17V9"/>',out:'<path d="M7 17L17 7M17 7H9M17 7v8"/>',back:'<path d="M15 6l-6 6 6 6"/>',chev:'<path d="M9 6l6 6-6 6"/>',chart:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',plus:'<path d="M12 5v14M5 12h14"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>'};
 const ic=(n,z=20)=>`<svg class="ic" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const thM=m=>m==="all"?"ทุกช่วงเวลา":new Date(m+"-01T00:00").toLocaleDateString("th-TH",{month:"long",year:"numeric"});
 const thS=m=>new Date(m+"-01T00:00").toLocaleDateString("th-TH",{month:"short",year:"numeric"});
@@ -313,10 +315,11 @@ function repChart(rows){const W=360,H=170,L=38,T_=16,B=34,c=chartBase(rows,rows.
   if(rows.length<=6&&v!==0)g+=`<text class="ax v" x="${cx}" y="${v<0?top+h+10:top-3}" text-anchor="middle">${fk(v)}</text>`;
   g+=`<text class="ax" x="${cx}" y="${H-19}" text-anchor="middle">${mLab(r.m)}</text>`+((i===0||r.m.endsWith("-01"))?`<text class="ax s2" x="${cx}" y="${H-7}" text-anchor="middle">${yLab(r.m)}</text>`:"")});
  return g+"</svg>"}
-let CN=6;
+let CN=6,HV=false;
+function toggleHist(){HV=!HV;R();if(HV)setTimeout(()=>{const e=$("#hist");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},60)}
 function vHist(){const rows=monthsBack(CN).map(perf),has=rows.some(r=>r.inc||r.exp||r.jobs),tot=rows.reduce((a,r)=>({inc:a.inc+r.inc,exp:a.exp+r.exp,net:a.net+r.net,jp:a.jp+r.jprofit,jobs:a.jobs+r.jobs}),{inc:0,exp:0,net:0,jp:0,jobs:0});
  const chip=(n,l)=>`<button class="chip${CN===n?" on":""}" onclick="CN=${n};R()">${l}</button>`;
- return `<div class="top" style="margin:22px 0 8px"><h3 style="margin:0">ผลประกอบการย้อนหลัง</h3><span class="chips" style="margin:0">${chip(6,"6 เดือน")}${chip(12,"12 เดือน")}</span></div>
+ return `<div class="top" id="hist" style="margin:22px 0 8px;scroll-margin-top:70px"><h3 style="margin:0">ผลประกอบการย้อนหลัง</h3><span class="chips" style="margin:0;align-items:center">${chip(6,"6 เดือน")}${chip(12,"12 เดือน")}<button class="ib" style="width:32px;height:32px;border-radius:99px" onclick="toggleHist()" aria-label="ซ่อมกราฟ" title="ซ่อมกราฟ">${ic("plus",16).replace("<svg","<svg style=\"transform:rotate(45deg)\"")}</button></span></div>
  <div class="cardc">${has?`<div class="s" style="margin-bottom:6px">รายรับ รายจ่าย และกำไรสุทธิรายเดือน (แตะแท่งเพื่อดูเดือนนั้น)</div>${histChart(rows)}<div class="legend"><span><i style="background:var(--in)"></i>รายรับ</span><span><i style="background:var(--out)"></i>รายจ่าย</span><span><i style="background:var(--tx)"></i>กำไรสุทธิ</span></div>`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
  <div class="cardc" style="margin-top:10px">${has?`<div class="s" style="margin-bottom:6px">กำไรจากงานซ่อมรายเดือน (หักเฉพาะค่าอะไหล่)</div>${repChart(rows)}`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
  <p class="s" style="margin:8px 0 6px">รวม ${CN} เดือน: รายรับ ฿${f(tot.inc)} รายจ่าย ฿${f(tot.exp)} กำไรสุทธิ <b class="${tot.net<0?"out":"in"}">${fm(tot.net)}</b> กำไรงานซ่อม <b class="${tot.jp<0?"out":"in"}">${fm(tot.jp)}</b> (${tot.jobs} งาน)</p>
@@ -340,10 +343,10 @@ function vSum(){
  const inc=incJ+incS+incL,exp=costJ+pur+outL,net=inc-exp,stock=sum(S.parts,p=>p.qty*p.cost),pend=S.jobs.filter(j=>j.status!=="รับเครื่องแล้ว").length;
  const pe=inc>0?Math.min(100,Math.round(exp/inc*100)):(exp>0?100:0);
  const row=(l,v,c)=>`<div class="li"><span>${l}</span><b class="${c}">${c==="in"?"+":"−"}${f(v)}</b></div>`;
- return `<section class="hero"><div class="hl">กำไรสุทธิ ${thM(M)}</div><div class="big ${net<0?"neg":""}">${net<0?"−":""}฿${f(Math.abs(net))}</div><div class="sub">จากรายรับ ฿${f(inc)}</div>
+ return `<section class="hero"><div class="hrow"><div class="hl">กำไรสุทธิ ${thM(M)}</div><button class="hb${HV?" on":""}" onclick="toggleHist()" aria-pressed="${HV}" aria-label="${HV?"ซ่อมกราฟผลประกอบการย้อนหลัง":"ดูกราฟผลประกอบการย้อนหลัง"}" title="กราฟผลประกอบการย้อนหลัง">${ic("chart",18)}</button></div><div class="big ${net<0?"neg":""}">${net<0?"−":""}฿${f(Math.abs(net))}</div><div class="sub">จากรายรับ ฿${f(inc)}</div>
  <div class="flow" role="img" aria-label="รายจ่ายคิดเป็น ${pe}% ของรายรับ"><i class="e" style="width:${pe}%"></i><i class="p" style="width:${100-pe}%"></i></div>
  <div class="lg"><span><b class="d e"></b>รายจ่าย ฿${f(exp)}</span><span><b class="d p"></b>กำไร ${net>0?"฿"+f(net):"ยังไม่มี"}</span></div></section>
- ${vHist()}
+ ${HV?vHist():""}
  ${jobRep(jobReport(jd))}
  <h3>รายรับ</h3><div class="list">${row("ค่าซ่อม ("+jd.length+" งาน)",incJ,"in")}${row("ขายอะไหล่",incS,"in")}${row("รายรับอื่นๆ",incL,"in")}</div>
  <h3>รายจ่าย</h3><div class="list">${row("ต้นทุนอะไหล่ในงานซ่อม",costJ,"out")}${row("ซื้ออะไหล่เข้าสต๊อก",pur,"out")}${catRows(lo)}</div>
