@@ -306,24 +306,26 @@ function chartBase(rows,vals,W,H,L,T_,B,label){const R_=8,pw=W-L-R_,ph=H-T_-B,ax
  return {g,ax,st,pw,ph,R_}}
 function histChart(rows){const W=360,H=210,L=38,T_=10,B=34,c=chartBase(rows,rows.flatMap(r=>[r.inc,r.exp,r.net]),W,H,L,T_,B,"กราฟรายรับ รายจ่าย และกำไรสุทธิรายเดือน");let g=c.g;const y=c.ax.y,bw=Math.min(14,c.st*.34),pts=[];
  rows.forEach((r,i)=>{const cx=L+c.st*i+c.st/2;pts.push([cx,y(r.net)]);
-  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="M='${r.m}';R()"><rect class="hit" x="${L+c.st*i}" y="10" width="${c.st}" height="${c.ph}"/><rect class="cb-in" x="${cx-bw-1}" y="${y(r.inc)}" width="${bw}" height="${Math.max(0,y(0)-y(r.inc))}" rx="2"/><rect class="cb-out" x="${cx+1}" y="${y(r.exp)}" width="${bw}" height="${Math.max(0,y(0)-y(r.exp))}" rx="2"/></g>`;
+  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="pickM('${r.m}')"><rect class="hit" x="${L+c.st*i}" y="10" width="${c.st}" height="${c.ph}"/><rect class="cb-in" x="${cx-bw-1}" y="${y(r.inc)}" width="${bw}" height="${Math.max(0,y(0)-y(r.inc))}" rx="2"/><rect class="cb-out" x="${cx+1}" y="${y(r.exp)}" width="${bw}" height="${Math.max(0,y(0)-y(r.exp))}" rx="2"/></g>`;
   g+=`<text class="ax" x="${cx}" y="${H-19}" text-anchor="middle">${mLab(r.m)}</text>`+((i===0||r.m.endsWith("-01"))?`<text class="ax s2" x="${cx}" y="${H-7}" text-anchor="middle">${yLab(r.m)}</text>`:"")});
  g+=`<polyline class="ln" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map(p=>`<circle class="dt" cx="${p[0]}" cy="${p[1]}" r="3"/>`).join("");return g+"</svg>"}
 function repChart(rows){const W=360,H=170,L=38,T_=16,B=34,c=chartBase(rows,rows.map(r=>r.jprofit),W,H,L,T_,B,"กราฟกำไรจากงานซ่อมรายเดือน");let g=c.g;const y=c.ax.y,bw=Math.min(22,c.st*.5);
  rows.forEach((r,i)=>{const cx=L+c.st*i+c.st/2,v=r.jprofit,top=Math.min(y(v),y(0)),h=Math.abs(y(v)-y(0));
-  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="M='${r.m}';R()"><rect class="hit" x="${L+c.st*i}" y="${T_}" width="${c.st}" height="${c.ph}"/><rect class="${v<0?"cb-out":"cb-in"}" x="${cx-bw/2}" y="${top}" width="${bw}" height="${h}" rx="2"/></g>`;
+  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="pickM('${r.m}')"><rect class="hit" x="${L+c.st*i}" y="${T_}" width="${c.st}" height="${c.ph}"/><rect class="${v<0?"cb-out":"cb-in"}" x="${cx-bw/2}" y="${top}" width="${bw}" height="${h}" rx="2"/></g>`;
   if(rows.length<=6&&v!==0)g+=`<text class="ax v" x="${cx}" y="${v<0?top+h+10:top-3}" text-anchor="middle">${fk(v)}</text>`;
   g+=`<text class="ax" x="${cx}" y="${H-19}" text-anchor="middle">${mLab(r.m)}</text>`+((i===0||r.m.endsWith("-01"))?`<text class="ax s2" x="${cx}" y="${H-7}" text-anchor="middle">${yLab(r.m)}</text>`:"")});
  return g+"</svg>"}
-let CN=6,HV=false;
-function toggleHist(){HV=!HV;R();if(HV)setTimeout(()=>{const e=$("#hist");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},60)}
+let CN=6;
+function pickM(m){M=m;if($("#mod").classList.contains("show"))closeM();else R()}
+function setCN(n){CN=n;showHist()}
+function showHist(){popClose();$("#mbody").innerHTML=vHist()+`<div class="bar"><button class="gh" onclick="closeM()">ปิด</button></div>`;$("#mod").classList.add("show")}
 function vHist(){const rows=monthsBack(CN).map(perf),has=rows.some(r=>r.inc||r.exp||r.jobs),tot=rows.reduce((a,r)=>({inc:a.inc+r.inc,exp:a.exp+r.exp,net:a.net+r.net,jp:a.jp+r.jprofit,jobs:a.jobs+r.jobs}),{inc:0,exp:0,net:0,jp:0,jobs:0});
- const chip=(n,l)=>`<button class="chip${CN===n?" on":""}" onclick="CN=${n};R()">${l}</button>`;
- return `<div class="top" id="hist" style="margin:22px 0 8px;scroll-margin-top:70px"><h3 style="margin:0">ผลประกอบการย้อนหลัง</h3><span class="chips" style="margin:0;align-items:center">${chip(6,"6 เดือน")}${chip(12,"12 เดือน")}<button class="ib" style="width:32px;height:32px;border-radius:99px" onclick="toggleHist()" aria-label="ซ่อมกราฟ" title="ซ่อมกราฟ">${ic("plus",16).replace("<svg","<svg style=\"transform:rotate(45deg)\"")}</button></span></div>
+ const chip=(n,l)=>`<button class="chip${CN===n?" on":""}" onclick="setCN(${n})">${l}</button>`;
+ return `<h2>ผลประกอบการย้อนหลัง</h2><div class="chips" style="margin:6px 0 10px">${chip(6,"6 เดือน")}${chip(12,"12 เดือน")}</div>
  <div class="cardc">${has?`<div class="s" style="margin-bottom:6px">รายรับ รายจ่าย และกำไรสุทธิรายเดือน (แตะแท่งเพื่อดูเดือนนั้น)</div>${histChart(rows)}<div class="legend"><span><i style="background:var(--in)"></i>รายรับ</span><span><i style="background:var(--out)"></i>รายจ่าย</span><span><i style="background:var(--tx)"></i>กำไรสุทธิ</span></div>`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
  <div class="cardc" style="margin-top:10px">${has?`<div class="s" style="margin-bottom:6px">กำไรจากงานซ่อมรายเดือน (หักเฉพาะค่าอะไหล่)</div>${repChart(rows)}`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
  <p class="s" style="margin:8px 0 6px">รวม ${CN} เดือน: รายรับ ฿${f(tot.inc)} รายจ่าย ฿${f(tot.exp)} กำไรสุทธิ <b class="${tot.net<0?"out":"in"}">${fm(tot.net)}</b> กำไรงานซ่อม <b class="${tot.jp<0?"out":"in"}">${fm(tot.jp)}</b> (${tot.jobs} งาน)</p>
- <details class="dtl"><summary class="chip">ดูตัวเลขรายเดือน</summary><div class="list" style="margin-top:8px">${rows.slice().reverse().map(r=>`<div class="li"><button class="lm" onclick="M='${r.m}';R()"><div class="grow"><b>${thM(r.m)}</b><span class="s">รับ ฿${f(r.inc)} จ่าย ฿${f(r.exp)} กำไรงานซ่อม ${fm(r.jprofit)}</span></div><b class="${r.net<0?"out":"in"}" style="flex:none">${fm(r.net)}</b></button></div>`).join("")}</div></details>`}
+ <details class="dtl"><summary class="chip">ดูตัวเลขรายเดือน</summary><div class="list" style="margin-top:8px">${rows.slice().reverse().map(r=>`<div class="li"><button class="lm" onclick="pickM('${r.m}')"><div class="grow"><b>${thM(r.m)}</b><span class="s">รับ ฿${f(r.inc)} จ่าย ฿${f(r.exp)} กำไรงานซ่อม ${fm(r.jprofit)}</span></div><b class="${r.net<0?"out":"in"}" style="flex:none">${fm(r.net)}</b></button></div>`).join("")}</div></details>`}
 let RJ=false;
 function jobReport(jd){let price=0,extra=0,ext=0,lp=0,us=0,excl=0;
  const rows=jd.map(j=>{const lk=S.led.filter(l=>l.job===j.id),pr=j.price||0,ex=sum(lk.filter(l=>l.type==="in"),l=>l.amt),e=j.cost||0,
@@ -343,10 +345,9 @@ function vSum(){
  const inc=incJ+incS+incL,exp=costJ+pur+outL,net=inc-exp,stock=sum(S.parts,p=>p.qty*p.cost),pend=S.jobs.filter(j=>j.status!=="รับเครื่องแล้ว").length;
  const pe=inc>0?Math.min(100,Math.round(exp/inc*100)):(exp>0?100:0);
  const row=(l,v,c)=>`<div class="li"><span>${l}</span><b class="${c}">${c==="in"?"+":"−"}${f(v)}</b></div>`;
- return `<section class="hero"><div class="hrow"><div class="hl">กำไรสุทธิ ${thM(M)}</div><button class="hb${HV?" on":""}" onclick="toggleHist()" aria-pressed="${HV}" aria-label="${HV?"ซ่อมกราฟผลประกอบการย้อนหลัง":"ดูกราฟผลประกอบการย้อนหลัง"}" title="กราฟผลประกอบการย้อนหลัง">${ic("chart",18)}</button></div><div class="big ${net<0?"neg":""}">${net<0?"−":""}฿${f(Math.abs(net))}</div><div class="sub">จากรายรับ ฿${f(inc)}</div>
+ return `<section class="hero"><div class="hrow"><div class="hl">กำไรสุทธิ ${thM(M)}</div><button class="hb" onclick="showHist()" aria-haspopup="dialog" aria-label="ดูกราฟผลประกอบการย้อนหลัง" title="กราฟผลประกอบการย้อนหลัง">${ic("chart",18)}</button></div><div class="big ${net<0?"neg":""}">${net<0?"−":""}฿${f(Math.abs(net))}</div><div class="sub">จากรายรับ ฿${f(inc)}</div>
  <div class="flow" role="img" aria-label="รายจ่ายคิดเป็น ${pe}% ของรายรับ"><i class="e" style="width:${pe}%"></i><i class="p" style="width:${100-pe}%"></i></div>
  <div class="lg"><span><b class="d e"></b>รายจ่าย ฿${f(exp)}</span><span><b class="d p"></b>กำไร ${net>0?"฿"+f(net):"ยังไม่มี"}</span></div></section>
- ${HV?vHist():""}
  ${jobRep(jobReport(jd))}
  <h3>รายรับ</h3><div class="list">${row("ค่าซ่อม ("+jd.length+" งาน)",incJ,"in")}${row("ขายอะไหล่",incS,"in")}${row("รายรับอื่นๆ",incL,"in")}</div>
  <h3>รายจ่าย</h3><div class="list">${row("ต้นทุนอะไหล่ในงานซ่อม",costJ,"out")}${row("ซื้ออะไหล่เข้าสต๊อก",pur,"out")}${catRows(lo)}</div>
