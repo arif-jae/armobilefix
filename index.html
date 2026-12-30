@@ -117,7 +117,7 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px sol
 .row2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px}
 .tg.w{background:color-mix(in srgb,#f59e0b 18%,transparent);color:#d97706}
 .us{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.rl .x{border:0;background:none;color:var(--mu);margin-left:4px;padding:0 2px;cursor:pointer;font-size:15px;line-height:1}
-.acc.recv{border-color:color-mix(in srgb,var(--st2) 50%,var(--bd))}
+.acc.grp b{font-size:15px}.acc.recv{border-color:color-mix(in srgb,var(--st2) 50%,var(--bd))}
 .acc.debt{border-color:color-mix(in srgb,var(--out) 45%,var(--bd))}
 .dls{margin-top:4px}.dl{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--bd)}.dl b{font-weight:500;text-align:right}
 .dt-amt{font:700 30px Prompt,sans-serif;margin:2px 0 6px}body.staff .dng{display:none}
@@ -132,6 +132,14 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px sol
 .dtl summary{list-style:none;cursor:pointer;display:inline-flex}.dtl summary::-webkit-details-marker{display:none}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .hb{flex:none;width:36px;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;margin:-4px -6px 0 0}.hb.on{background:var(--ac);color:var(--ac-ink)}
+.cwrap{position:relative}
+.tip{position:absolute;z-index:3;display:none;min-width:164px;max-width:230px;padding:10px 12px;border-radius:12px;background:var(--ink);color:#fff;font-size:12.5px;box-shadow:0 6px 20px rgba(0,0,0,.32);pointer-events:none}
+.tip.on{display:block}.tip.st{pointer-events:auto}
+.tip .tt{display:block;font-family:Prompt,sans-serif;font-size:13px;margin-bottom:6px}
+.tip .tr{display:flex;align-items:center;gap:6px;padding:2px 4px;margin:0 -4px;border-radius:6px;opacity:.82}.tip .tr span{flex:1}.tip .tr i{width:9px;height:9px;border-radius:3px;flex:none}
+.tip .tr.f{opacity:1;background:rgba(255,255,255,.14)}.tip .tr b{font-weight:600}.tip .tr b.in{color:#3ddc97}.tip .tr b.out{color:#ff9b8c}.tip .s{color:rgba(255,255,255,.7)}
+.tipgo{margin-top:8px;width:100%;border:0;border-radius:8px;padding:7px;background:var(--ac);color:var(--ac-ink);font-weight:600;font-size:12.5px;cursor:pointer}
+.chart .mcol:hover .hit{fill:color-mix(in srgb,var(--ac) 14%,transparent)}.chart rect[data-f],.chart circle[data-f]{cursor:pointer}.chart rect[data-f]:hover,.chart circle[data-f]:hover{opacity:.82}
 .psrch{margin:0}
 .pres{max-height:230px;overflow:auto;border:1px solid var(--bd);border-radius:12px;background:var(--sf);margin-top:6px}
 .pres button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:50px;padding:8px 12px;border:0;background:none;color:var(--tx);text-align:left;cursor:pointer}
@@ -300,29 +308,43 @@ const fk=v=>{const a=Math.abs(v),sg=v<0?"−":"";return a>=1e6?sg+(a/1e6).toFixe
 const nStep=v=>{const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
 const mLab=m=>new Date(m+"-01T00:00").toLocaleDateString("th-TH",{month:"short"}),yLab=m=>String((+m.slice(0,4)+543)%100);
 function axis(vals,H,T_,ph){const mxv=Math.max(1,...vals),mnv=Math.min(0,...vals),ts=nStep((mxv-mnv)/4),mx=Math.ceil(mxv/ts)*ts,lo=Math.floor(mnv/ts)*ts,ticks=[];for(let t=lo;t<=mx+ts/2;t+=ts)ticks.push(Math.round(t*100)/100);return {mx,lo,ticks,y:v=>T_+(mx-v)/(mx-lo)*ph}}
-function chartBase(rows,vals,W,H,L,T_,B,label){const R_=8,pw=W-L-R_,ph=H-T_-B,ax=axis(vals,H,T_,ph),st=pw/rows.length;
- let g=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${label}">`;
+function chartBase(rows,vals,W,H,L,T_,B,label,ty){const R_=8,pw=W-L-R_,ph=H-T_-B,ax=axis(vals,H,T_,ph),st=pw/rows.length;
+ let g=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${label}" onmousemove="tip(event,'${ty}')" onmouseleave="if(!TIPS)tipHide()" onclick="tip(event,'${ty}',1)">`;
  ax.ticks.forEach(t=>{g+=`<line class="gl${t===0?" z":""}" x1="${L}" x2="${W-R_}" y1="${ax.y(t)}" y2="${ax.y(t)}"/><text class="ax" x="${L-4}" y="${ax.y(t)+3}" text-anchor="end">${fk(t)}</text>`});
  return {g,ax,st,pw,ph,R_}}
-function histChart(rows){const W=360,H=210,L=38,T_=10,B=34,c=chartBase(rows,rows.flatMap(r=>[r.inc,r.exp,r.net]),W,H,L,T_,B,"กราฟรายรับ รายจ่าย และกำไรสุทธิรายเดือน");let g=c.g;const y=c.ax.y,bw=Math.min(14,c.st*.34),pts=[];
- rows.forEach((r,i)=>{const cx=L+c.st*i+c.st/2;pts.push([cx,y(r.net)]);
-  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="pickM('${r.m}')"><rect class="hit" x="${L+c.st*i}" y="10" width="${c.st}" height="${c.ph}"/><rect class="cb-in" x="${cx-bw-1}" y="${y(r.inc)}" width="${bw}" height="${Math.max(0,y(0)-y(r.inc))}" rx="2"/><rect class="cb-out" x="${cx+1}" y="${y(r.exp)}" width="${bw}" height="${Math.max(0,y(0)-y(r.exp))}" rx="2"/></g>`;
+function histChart(rows){const W=360,H=210,L=38,T_=10,B=34,c=chartBase(rows,rows.flatMap(r=>[r.inc,r.exp,r.net]),W,H,L,T_,B,"กราฟรายรับ รายจ่าย และกำไรสุทธิรายเดือน","h");let g=c.g;const y=c.ax.y,bw=Math.min(14,c.st*.34),pts=[];
+ rows.forEach((r,i)=>{const cx=L+c.st*i+c.st/2;pts.push([cx,y(r.net),r.m]);
+  g+=`<g class="mcol${r.m===M?" sel":""}" data-m="${r.m}"><rect class="hit" x="${L+c.st*i}" y="10" width="${c.st}" height="${c.ph}"/><rect class="cb-in" data-f="in" x="${cx-bw-1}" y="${y(r.inc)}" width="${bw}" height="${Math.max(0,y(0)-y(r.inc))}" rx="2"/><rect class="cb-out" data-f="out" x="${cx+1}" y="${y(r.exp)}" width="${bw}" height="${Math.max(0,y(0)-y(r.exp))}" rx="2"/></g>`;
   g+=`<text class="ax" x="${cx}" y="${H-19}" text-anchor="middle">${mLab(r.m)}</text>`+((i===0||r.m.endsWith("-01"))?`<text class="ax s2" x="${cx}" y="${H-7}" text-anchor="middle">${yLab(r.m)}</text>`:"")});
- g+=`<polyline class="ln" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map(p=>`<circle class="dt" cx="${p[0]}" cy="${p[1]}" r="3"/>`).join("");return g+"</svg>"}
-function repChart(rows){const W=360,H=170,L=38,T_=16,B=34,c=chartBase(rows,rows.map(r=>r.jprofit),W,H,L,T_,B,"กราฟกำไรจากงานซ่อมรายเดือน");let g=c.g;const y=c.ax.y,bw=Math.min(22,c.st*.5);
+ g+=`<polyline class="ln" points="${pts.map(p=>p[0]+","+p[1]).join(" ")}"/>`+pts.map(p=>`<circle class="dt" data-m="${p[2]}" data-f="net" cx="${p[0]}" cy="${p[1]}" r="4"/>`).join("");return `<div class="cwrap">${g}</svg><div class="tip"></div></div>`}
+function repChart(rows){const W=360,H=170,L=38,T_=16,B=34,c=chartBase(rows,rows.map(r=>r.jprofit),W,H,L,T_,B,"กราฟกำไรจากงานซ่อมรายเดือน","r");let g=c.g;const y=c.ax.y,bw=Math.min(22,c.st*.5);
  rows.forEach((r,i)=>{const cx=L+c.st*i+c.st/2,v=r.jprofit,top=Math.min(y(v),y(0)),h=Math.abs(y(v)-y(0));
-  g+=`<g class="mcol${r.m===M?" sel":""}" onclick="pickM('${r.m}')"><rect class="hit" x="${L+c.st*i}" y="${T_}" width="${c.st}" height="${c.ph}"/><rect class="${v<0?"cb-out":"cb-in"}" x="${cx-bw/2}" y="${top}" width="${bw}" height="${h}" rx="2"/></g>`;
+  g+=`<g class="mcol${r.m===M?" sel":""}" data-m="${r.m}"><rect class="hit" x="${L+c.st*i}" y="${T_}" width="${c.st}" height="${c.ph}"/><rect class="${v<0?"cb-out":"cb-in"}" data-f="prof" x="${cx-bw/2}" y="${top}" width="${bw}" height="${h}" rx="2"/></g>`;
   if(rows.length<=6&&v!==0)g+=`<text class="ax v" x="${cx}" y="${v<0?top+h+10:top-3}" text-anchor="middle">${fk(v)}</text>`;
   g+=`<text class="ax" x="${cx}" y="${H-19}" text-anchor="middle">${mLab(r.m)}</text>`+((i===0||r.m.endsWith("-01"))?`<text class="ax s2" x="${cx}" y="${H-7}" text-anchor="middle">${yLab(r.m)}</text>`:"")});
- return g+"</svg>"}
-let CN=6;
+ return `<div class="cwrap">${g}</svg><div class="tip"></div></div>`}
+let CN=6,HR=[],TIPS=false;
+function tipHtml(r,ty,fo,st){const row=(k,l,v,c,col)=>`<div class="tr${fo===k?" f":""}"><i style="background:${col}"></i><span>${l}</span><b class="${c||""}">${fm(v)}</b></div>`,
+ body=ty==="h"?row("in","รายรับ",r.inc,"","var(--in)")+row("out","รายจ่าย",r.exp,"","var(--out)")+row("net","กำไรสุทธิ",r.net,r.net<0?"out":"in","#fff"):row("rev","รายรับงานซ่อม",r.jrev,"","var(--in)")+row("parts","ต้นทุนอะไหล่",r.jparts,"","var(--out)")+row("prof","กำไรงานซ่อม",r.jprofit,r.jprofit<0?"out":"in","#fff");
+ return `<b class="tt">${thM(r.m)}</b>${body}<div class="s" style="margin-top:4px">${r.jobs} งานที่รับเครื่อง</div>${st?`<button class="tipgo" onclick="pickM('${r.m}')">ดูเดือนนี้ ›</button>`:""}`}
+function tipHide(){TIPS=false;document.querySelectorAll(".tip").forEach(e=>{e.className="tip"})}
+function tip(ev,ty,click){const w=ev.currentTarget.parentNode,tp=w.querySelector(".tip"),t=ev.target.closest("[data-m]");
+ if(!t){if(click)tipHide();return}
+ if(TIPS&&!click)return;
+ const m=t.dataset.m,r=HR.find(x=>x.m===m);if(!r)return;
+ document.querySelectorAll(".tip").forEach(e=>{if(e!==tp)e.className="tip"});
+ if(click){TIPS=!(TIPS&&tp.dataset.m===m);if(!TIPS){tipHide();return}}
+ tp.dataset.m=m;tp.innerHTML=tipHtml(r,ty,ev.target.dataset.f||"",TIPS);tp.className="tip on"+(TIPS?" st":"");
+ const wr=w.getBoundingClientRect(),tw=tp.offsetWidth,th=tp.offsetHeight;let x=ev.clientX-wr.left+12,y=ev.clientY-wr.top-th-10;
+ if(x+tw>wr.width-4)x=ev.clientX-wr.left-tw-12;if(x<4)x=4;if(y<2)y=ev.clientY-wr.top+14;tp.style.left=x+"px";tp.style.top=y+"px"}
+document.addEventListener("click",e=>{if(TIPS&&!e.target.closest(".cwrap"))tipHide()});
 function pickM(m){M=m;if($("#mod").classList.contains("show"))closeM();else R()}
 function setCN(n){CN=n;showHist()}
 function showHist(){popClose();$("#mbody").innerHTML=vHist()+`<div class="bar"><button class="gh" onclick="closeM()">ปิด</button></div>`;$("#mod").classList.add("show")}
-function vHist(){const rows=monthsBack(CN).map(perf),has=rows.some(r=>r.inc||r.exp||r.jobs),tot=rows.reduce((a,r)=>({inc:a.inc+r.inc,exp:a.exp+r.exp,net:a.net+r.net,jp:a.jp+r.jprofit,jobs:a.jobs+r.jobs}),{inc:0,exp:0,net:0,jp:0,jobs:0});
+function vHist(){const rows=monthsBack(CN).map(perf);HR=rows;const has=rows.some(r=>r.inc||r.exp||r.jobs),tot=rows.reduce((a,r)=>({inc:a.inc+r.inc,exp:a.exp+r.exp,net:a.net+r.net,jp:a.jp+r.jprofit,jobs:a.jobs+r.jobs}),{inc:0,exp:0,net:0,jp:0,jobs:0});
  const chip=(n,l)=>`<button class="chip${CN===n?" on":""}" onclick="setCN(${n})">${l}</button>`;
  return `<h2>ผลประกอบการย้อนหลัง</h2><div class="chips" style="margin:6px 0 10px">${chip(6,"6 เดือน")}${chip(12,"12 เดือน")}</div>
- <div class="cardc">${has?`<div class="s" style="margin-bottom:6px">รายรับ รายจ่าย และกำไรสุทธิรายเดือน (แตะแท่งเพื่อดูเดือนนั้น)</div>${histChart(rows)}<div class="legend"><span><i style="background:var(--in)"></i>รายรับ</span><span><i style="background:var(--out)"></i>รายจ่าย</span><span><i style="background:var(--tx)"></i>กำไรสุทธิ</span></div>`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
+ <div class="cardc">${has?`<div class="s" style="margin-bottom:6px">รายรับ รายจ่าย และกำไรสุทธิรายเดือน (ชี้เมาส์หรือแตะแท่งเพื่อดูตัวเลข)</div>${histChart(rows)}<div class="legend"><span><i style="background:var(--in)"></i>รายรับ</span><span><i style="background:var(--out)"></i>รายจ่าย</span><span><i style="background:var(--tx)"></i>กำไรสุทธิ</span></div>`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
  <div class="cardc" style="margin-top:10px">${has?`<div class="s" style="margin-bottom:6px">กำไรจากงานซ่อมรายเดือน (หักเฉพาะค่าอะไหล่)</div>${repChart(rows)}`:'<div class="empty" style="border:0">ยังไม่มีข้อมูลในช่วงนี้</div>'}</div>
  <p class="s" style="margin:8px 0 6px">รวม ${CN} เดือน: รายรับ ฿${f(tot.inc)} รายจ่าย ฿${f(tot.exp)} กำไรสุทธิ <b class="${tot.net<0?"out":"in"}">${fm(tot.net)}</b> กำไรงานซ่อม <b class="${tot.jp<0?"out":"in"}">${fm(tot.jp)}</b> (${tot.jobs} งาน)</p>
  <details class="dtl"><summary class="chip">ดูตัวเลขรายเดือน</summary><div class="list" style="margin-top:8px">${rows.slice().reverse().map(r=>`<div class="li"><button class="lm" onclick="pickM('${r.m}')"><div class="grow"><b>${thM(r.m)}</b><span class="s">รับ ฿${f(r.inc)} จ่าย ฿${f(r.exp)} กำไรงานซ่อม ${fm(r.jprofit)}</span></div><b class="${r.net<0?"out":"in"}" style="flex:none">${fm(r.net)}</b></button></div>`).join("")}</div></details>`}
@@ -457,11 +479,28 @@ function fTrxEdit(id){const t=S.trx.find(x=>x.id===id);if(!t)return;const p=S.pa
 let LF="all",AF="",CF="";
 function catChips(o){const sm={};o.forEach(x=>sm[x.cat]=(sm[x.cat]||0)+x.amt);const cs=Object.keys(sm);if(!cs.includes("เครื่องมือ"))cs.push("เครื่องมือ");
  return `<div class="chips">${`<button class="chip${!CF?" on":""}" onclick="CF='';R()">ทุกหมวด</button>`}${cs.map(c=>`<button class="chip${CF===c?" on":""}" onclick="CF='${c}';R()">${esc(c)} <b>${f(sm[c]||0)}</b></button>`).join("")}</div>`}
+function accOpen(id){AF=id;closeM()}
+function accGroup(k){const debt=k==="db",list=AC().filter(debt?isDebt:isRecv),tot=sum(list,accBal),title=debt?"หนี้สิน":"ลูกหนี้";
+ const mv=x=>{const o=[];txList(true).forEach(r=>{if(r.acc===x.id)o.push({d:r.date,cat:r.cat,note:r.note,dl:(r.type==="in"?r.amt:-r.amt)*(debt?-1:1)})});
+  (S.xfer||[]).forEach(t=>{if(t.to===x.id||t.from===x.id)o.push({d:t.date,cat:xferCat(t),note:accName(t.from)+" → "+accName(t.to)+(t.note?" "+t.note:""),dl:((t.to===x.id?t.amt:0)-(t.from===x.id?t.amt:0))*(debt?-1:1)})});
+  return o.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,5)};
+ const cl=dl=>debt?(dl>0?"out":"in"):(dl<0?"in":"");
+ const sec=x=>{const rows=mv(x),b=accBal(x);
+  return `<div class="row2" style="margin:16px 0 6px"><b>${esc(x.name)}</b><b class="${debt?"out":""}">฿${f(b)}</b></div>
+ <div class="list">${rows.map(r=>`<div class="li"><div class="grow"><b>${esc(r.cat)}</b><span class="s">${thD(r.d)} ${esc(r.note)}</span></div><b class="${cl(r.dl)}" style="flex:none">${r.dl>=0?"+":"−"}${f(Math.abs(r.dl))}</b></div>`).join("")||'<div class="li"><span class="s">ยังไม่มีรายการเคลื่อนไหว</span></div>'}${x.open?`<div class="li"><span class="s">ยอดตั้งต้น</span><b>฿${f(x.open)}</b></div>`:""}</div>
+ <div class="acts" style="margin-top:8px"><button class="chip" style="padding:4px 12px;font-size:12px" onclick="accOpen('${x.id}')">ดูรายการทั้งหมดของบัญชีนี้</button><button class="chip" style="padding:4px 12px;font-size:12px" onclick="fAcc('${x.id}')">แก้ไขบัญชี</button></div>`};
+ $("#mbody").innerHTML=`<h2>${title}</h2><div class="dt-amt ${debt?"out":""}">฿${f(tot)}</div><div class="s">${debt?"ยอดหนี้ค้างชำระรวม":"ยอดที่ลูกค้าค้างชำระรวม"} จาก ${list.length} บัญชี</div>`
+  +(list.length?list.map(sec).join(""):empty(debt?"ยังไม่มีบัญชีหนี้สิน":"ยังไม่มีบัญชีลูกหนี้",debt?"เพิ่มบัญชีหนี้สิน เช่น เจ้าหนี้ร้านอะไหล่ เงินกู้ บัตรเครดิต":"เพิ่มบัญชีลูกหนี้ เช่น ลูกค้าที่ค้างชำระค่าซ่อม"))
+  +`<div class="bar">${debt?`<button class="pr" onclick="fXfer(null,'pay')">ชำระหนี้</button><button class="gh" onclick="fAcc(null,'debt')">+ เพิ่มหนี้สิน</button>`:`<button class="pr" onclick="fXfer(null,'collect')">รับชำระลูกหนี้</button><button class="gh" onclick="fAcc(null,'recv')">+ เพิ่มลูกหนี้</button>`}<button class="gh" onclick="closeM()">ปิด</button></div>`;
+ $("#mod").classList.add("show")}
 function accSec(){const a=AC(),cur=a.find(x=>x.id===AF),own=ME.role==="owner";if(!a.length&&!own)return"";
+ const liq=a.filter(x=>!isDebt(x)&&!isRecv(x)),rc=a.filter(isRecv),db=a.filter(isDebt),
+ card=x=>{const b=accBal(x);return `<button class="acc${AF===x.id?" on":""}" onclick="AF=AF==='${x.id}'?'':'${x.id}';R()"><span class="s">${x.type==="bank"?"บัญชีธนาคาร":"เงินสด"}</span><b>${esc(x.name)}</b><span class="bal${b<0?" out":""}">฿${f(b)}</span></button>`},
+ grp=(k,t,list,cls)=>`<button class="acc grp ${cls}" onclick="accGroup('${k}')" aria-haspopup="dialog"><span class="s">กลุ่ม${t}</span><b>${list.length?list.length+" บัญชี":"ยังไม่มีบัญชี"}</b><span class="bal${k==="db"?" out":""}">฿${f(sum(list,accBal))}</span><span class="s">${list.length?"แตะเพื่อดูรายละเอียด ›":"แตะเพื่อเพิ่ม ›"}</span></button>`;
  return `<div class="pf"><div class="top" style="margin:0 0 8px"><h3 style="margin:0">บัญชีหมุนเวียน</h3>${a.length?`<span class="s">${accSum()}</span>`:""}</div>
- <div class="chips accs">${a.map(x=>{const b=accBal(x);return `<button class="acc${AF===x.id?" on":""}${isDebt(x)?" debt":""}${isRecv(x)?" recv":""}" onclick="AF=AF==='${x.id}'?'':'${x.id}';R()"><span class="s">${x.type==="bank"?"บัญชีธนาคาร":isDebt(x)?"หนี้สิน (ยอดค้างชำระ)":isRecv(x)?"ลูกหนี้ (ลูกค้าค้างชำระ)":"เงินสด"}</span><b>${esc(x.name)}</b><span class="bal${b<0||isDebt(x)?" out":""}">฿${f(b)}</span></button>`}).join("")}${own?`<button class="acc add" onclick="fAcc()">${ic("plus",18)}<span>เพิ่มบัญชี</span></button><button class="acc add" onclick="fAcc(null,'debt')">${ic("plus",18)}<span>เพิ่มหนี้สิน</span></button><button class="acc add" onclick="fAcc(null,'recv')">${ic("plus",18)}<span>เพิ่มลูกหนี้</span></button>`:""}</div>
+ <div class="chips accs">${liq.map(card).join("")}${own?`<button class="acc add" onclick="fAcc()">${ic("plus",18)}<span>เพิ่มบัญชี</span></button>`:""}${grp("rc","ลูกหนี้",rc,"recv")}${grp("db","หนี้สิน",db,"debt")}</div>
  ${a.length?"":'<p class="s" style="margin:-4px 0 12px">เพิ่มบัญชีเงินสดหรือบัญชีธนาคาร เพื่อดูยอดคงเหลือและโอนเงินระหว่างบัญชี</p>'}
- ${cur&&own?`<div class="row2"><span class="s">กำลังดูเฉพาะบัญชี ${esc(cur.name)}</span><span class="acts"><button class="chip" style="padding:3px 10px;font-size:12px" onclick="fAcc('${cur.id}')">แก้ไขบัญชี</button><button class="sm" onclick="delAcc('${cur.id}')">ลบบัญชี</button></span></div>`:""}</div>`}
+ ${cur?`<div class="row2"><span class="s">กำลังดูเฉพาะบัญชี ${esc(cur.name)}</span><span class="acts"><button class="chip" style="padding:3px 10px;font-size:12px" onclick="AF='';R()">ดูทั้งหมด</button>${own?`<button class="chip" style="padding:3px 10px;font-size:12px" onclick="fAcc('${cur.id}')">แก้ไขบัญชี</button><button class="sm" onclick="delAcc('${cur.id}')">ลบบัญชี</button>`:""}</span></div>`:""}</div>`}
 function vLed(){const base=txList().filter(x=>!AF||x.acc===AF),i=sum(base.filter(x=>x.type==="in"),x=>x.amt),o=sum(base.filter(x=>x.type==="out"),x=>x.amt),dA=isDebt(AC().find(x=>x.id===AF));
  const xf=(S.xfer||[]).filter(t=>inM(t.date)&&(!AF||t.from===AF||t.to===AF)).map(t=>({id:t.id,kind:"xfer",ref:t.id,date:t.date,type:"xfer",cat:xferCat(t),note:accName(t.from)+" → "+accName(t.to)+(t.note?" "+t.note:""),amt:t.amt,from:t.from,to:t.to}));
  const rows=[...base,...xf].filter(x=>LF==="all"||x.type===LF).filter(x=>LF!=="out"||!CF||x.cat===CF),g={};rows.forEach(x=>(g[x.date]=g[x.date]||[]).push(x));
